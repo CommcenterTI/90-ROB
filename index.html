@@ -4,9 +4,10 @@
   ROB Lojas · bibliotecas embutidas (revisar a cada publicação)
   - supabase-js 2.118.0
   - SheetJS (xlsx) 0.20.3 · cdn.sheetjs.com · ajuste ROB: ignora registros desconhecidos de metadata.bin (.xlsb do Varejo)
+    ATENÇÃO: a cada atualização da SheetJS, refazer esse ajuste (parser de metadata.bin: não lançar "Unexpected record" fora de FRT)
   - ExcelJS (build 19-10-2023)
   - PptxGenJS 4.0.1 (inclui JSZip)
-  Última revisão: 19/11/2026
+  Última revisão: 23/11/2026
 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -3174,7 +3175,7 @@ function applyPermsSafe(){ try{ applyPerms(); }catch(e){} }
   document.head.appendChild(st);
   const old=document.getElementById('acForm')?.closest('.panel'); if(!old) return;
   const p=document.createElement('div'); p.className='panel'; p.id='pnAcc';
-  p.innerHTML=`<div class="ph"><div><h3>Acessos</h3><div class="sub">Cadastre a pessoa com nome e e-mail, escolha o tipo de acesso, as empresas, a abrangência (regiões ou carteiras) e os relatórios. Ao salvar uma pessoa nova, o painel gera uma senha provisória aleatória e mostra para você enviar; no primeiro acesso o painel pede para a pessoa criar a própria senha. Para gerar outra, use “Nova senha”. Quem só tem login, sem cadastro aqui, não recebe dados.</div></div><div class="filters"><button class="btn ghost" id="aNovo" type="button">Novo acesso</button></div></div>
+  p.innerHTML=`<div class="ph"><div><h3>Acessos</h3><div class="sub">Cadastre a pessoa com nome e e-mail, escolha o tipo de acesso, as empresas, a abrangência (regiões ou carteiras) e os relatórios. Ao salvar uma pessoa nova, o painel gera uma senha provisória aleatória e mostra para você enviar; no primeiro acesso o painel pede para a pessoa criar a própria senha. Para gerar outra, use “Nova senha”. Quem só tem login, sem cadastro aqui, não recebe dados. O que limita os números é a empresa e a abrangência (regiões ou carteiras), aplicadas pelo banco; relatórios, Excel e book só organizam a tela.</div></div><div class="filters"><button class="btn ghost" id="aNovo" type="button">Novo acesso</button></div></div>
     <form id="aForm" class="acc-grid" autocomplete="off">
       <div class="acc-box"><h4 id="aTit">Novo acesso</h4>
         <div class="form">
@@ -4079,17 +4080,8 @@ function telaNovaSenha(primeiro){
     history.replaceState(null,'',location.pathname); iniciar(); };
 }
 async function telaSemAcesso(bloqueado){
-  let mine=null; try{ const r=await sb.from('solicitacoes').select('*').eq('email',EMAIL).maybeSingle(); mine=r.data; }catch(e){}
-  card(bloqueado ? `<h2>Acesso bloqueado</h2><p class="muted">Seu acesso ao ROB Lojas está bloqueado. Fale com a Controladoria (Planejamento Financeiro).</p><div class="sb-who">${esc(EMAIL)}</div><div class="sb-links"><button class="linkish" type="button" id="sbSair">Sair</button></div>`
-   : `<h2>Solicitar acesso</h2><p class="muted">Seu e-mail ainda não está cadastrado no ROB Lojas. Envie o pedido: a Controladoria define seu perfil e os relatórios que você vai ver.</p><div class="sb-who">${esc(EMAIL)}</div>
-    <form id="sbF" class="sb-form"><label>Área / função<input id="sbArea" placeholder="Ex.: Supervisor SP Interior" value="${esc(mine?.area||'')}"></label>
-    <div id="sbMsg" class="sb-msg">${mine?`<span class="sb-ok">Pedido enviado em ${new Date(mine.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}. Aguarde a liberação.</span>`:''}</div><button class="btn" type="submit" id="sbGo">${mine?'Reenviar pedido':'Enviar pedido'}</button></form>
-    <div class="sb-links"><button class="linkish" type="button" id="sbSair">Sair</button></div>`);
-  $('sbSair').onclick=async()=>{ await sb.auth.signOut(); location.reload(); };
-  if($('sbF')) $('sbF').onsubmit=async e=>{ e.preventDefault(); const area=$('sbArea').value.trim();
-    const {error}=await sb.from('solicitacoes').upsert({email:EMAIL, tipo:'acesso', area, em:new Date().toISOString(), dados:{uid:EMAIL, tipo:'acesso', email:EMAIL, area, em:new Date().toISOString()}}, {onConflict:'email'});
-    if(error){ msg(ERR(error)); return; } try{ await sb.from('logs').insert({email:EMAIL, evento:'solicitacao', detalhe:{area}}); }catch(e){}
-    msg('Pedido enviado. Você será avisado pela Controladoria.', true); };
+  card(`<h2>${bloqueado?'Acesso bloqueado':'Sem acesso'}</h2><p class="muted">${bloqueado?'Seu acesso ao ROB Lojas está bloqueado.':'Seu e-mail não tem acesso ao ROB Lojas.'} Procure a Controladoria (Planejamento Financeiro).</p><div class="sb-who">${esc(EMAIL)}</div><div class="sb-links"><button class="linkish" type="button" id="sbSair">Sair</button></div>`);
+  $('sbSair').onclick=async()=>{ try{ await sb.auth.signOut(); }catch(e){} location.reload(); };
 }
 
 /* ---------------- leitura paginada ---------------- */
@@ -4161,7 +4153,7 @@ async function gravarDoc(p, d){
   else if(c==='carteiras') r=await sb.from('carteiras').upsert({loja_id:id, hist:d.hist||[], dados:d, atualizado_em:new Date().toISOString()}, {onConflict:'loja_id'});
   else if(c==='vinculos'){ const i=id.indexOf('_'); r=await sb.from('vinculos').upsert({empresa:d.emp||id.slice(0,i), cc:d.cc||id.slice(i+1), loja_id:d.id, obs:d.n||null, dados:d}, {onConflict:'empresa,cc'}); }
   else if(c==='solicitacoes') r=await sb.from('solicitacoes').upsert({email:EMAIL, tipo:d.tipo||'acesso', area:d.area||null, em:d.em||new Date().toISOString(), dados:d}, {onConflict:'email'});
-  else if(c==='basedet'){ const i=id.lastIndexOf('_'); r=await sb.from('base_detalhe_mes').upsert({empresa:d.emp||id.slice(i+1), mes:d.ref||id.slice(0,i), doc:d, em:new Date().toISOString()}, {onConflict:'empresa,mes'}); }
+  else if(c==='basedet'){ const i=id.lastIndexOf('_'); r=await sb.rpc('rob_gravar_basedet', {p_emp:d.emp||id.slice(i+1), p_mes:d.ref||id.slice(0,i), p_doc:d}); }
   else if(c==='base'){ await gravarBase(id, d); return; }
   else if(/^logs\/[^/]+\/ev$/.test(c)) r=await sb.from('logs').insert({email:EMAIL, evento:d.evento||'evento', detalhe:d});
   else if(/^data\/users\//.test(c)) return;            // senha própria do painel do Claude: não se aplica (login é do Supabase)
@@ -4219,9 +4211,9 @@ function telaMigrar(vazia){
       const M=JSON.parse(await f.text()); if(!M || M.formato!=='rob-migracao-1') throw new Error('Arquivo não é um pacote de migração do ROB.');
       if(M.lojas?.length){ prog('Cadastro de lojas…'); for(let i=0;i<M.lojas.length;i+=500){ const {error}=await sb.from('lojas').upsert(M.lojas.slice(i,i+500),{onConflict:'id'}); if(error) throw error; } }
       const rows=[]; for(const [lid,arr] of Object.entries(M.valores||{})) arr.forEach((serie,l)=>serie.forEach((x,mi)=>{ if(x) rows.push({loja_id:lid, mes:M.meses[mi], linha:LINES[l], valor:x}); }));
-      for(let i=0;i<rows.length;i+=1000){ prog(`Valores mensais: ${Math.min(i+1000,rows.length).toLocaleString('pt-BR')} de ${rows.length.toLocaleString('pt-BR')}…`); const {error}=await sb.from('valores').upsert(rows.slice(i,i+1000),{onConflict:'loja_id,mes,linha'}); if(error) throw error; }
+      for(let i=0;i<rows.length;i+=1000){ prog(`Valores mensais: ${Math.min(i+1000,rows.length).toLocaleString('pt-BR')} de ${rows.length.toLocaleString('pt-BR')}…`); const {error}=await sb.rpc('rob_migrar_valores', {p_rows:rows.slice(i,i+1000)}); if(error) throw error; }
       const bd=Object.entries(M.basedet||{}); let k=0;
-      for(const [key,doc] of bd){ k++; prog(`Base linha a linha: ${k} de ${bd.length}…`); const i=key.lastIndexOf('_'); const {error}=await sb.from('base_detalhe_mes').upsert({empresa:key.slice(i+1), mes:key.slice(0,i), doc},{onConflict:'empresa,mes'}); if(error) throw error; }
+      for(const [key,doc] of bd){ k++; prog(`Base linha a linha: ${k} de ${bd.length}…`); const i=key.lastIndexOf('_'); const {error}=await sb.rpc('rob_gravar_basedet', {p_emp:key.slice(i+1), p_mes:key.slice(0,i), p_doc:doc}); if(error) throw error; }
       prog('Comentários, conferência e acessos…');
       for(const [kk,d] of Object.entries(M.comentarios||{})) await gravarDoc('comentarios/'+kk, d);
       for(const [kk,d] of Object.entries(M.conferencia||{})) await gravarDoc('conferencia/'+kk, d);

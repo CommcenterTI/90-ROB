@@ -7,7 +7,7 @@
     ATENÇÃO: a cada atualização da SheetJS, refazer esse ajuste (parser de metadata.bin: não lançar "Unexpected record" fora de FRT)
   - ExcelJS (build 19-10-2023)
   - PptxGenJS 4.0.1 (inclui JSZip)
-  Última revisão: 14/12/2026 · banco: Supabase interno (supabase-2-dev.commcenter.com.br)
+  Última revisão: 23/11/2026
 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -606,9 +606,8 @@ textarea.mail{width:100%;min-height:220px;font-family:ui-monospace,Menlo,Consola
 <script>
 /* Configuração pública do site (pode ficar no GitHub: a chave publicável só funciona com as regras de acesso do banco). */
 window.ROB_CONFIG = {
-  SUPABASE_URL: 'https://supabase-2-dev.commcenter.com.br',
-  SUPABASE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg1MjYwNjEyLCJleHAiOjIxMDA2MjA2MTJ9.kM8qdhMjeFkyQ9braH2XlPy9hYEm5_vzYNa4ayA1Y1U',
-  SUPABASE_SCHEMA: 'rob_lojas',   // no Supabase interno as tabelas e funções do ROB ficam no schema rob_lojas
+  SUPABASE_URL: 'https://dhocifuoabcfpurxpspk.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_ParDEmz2lJxDr-YQBgR1Dw_vdAmEzsb',
   VERSAO: '1'
 };
 
@@ -4015,7 +4014,7 @@ logout = async function(ev){ try{ await logEv(ev||'saida'); }catch(e){} try{ awa
 (function(){
 'use strict';
 const CFG = window.ROB_CONFIG || {};
-const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}, db:{schema: CFG.SUPABASE_SCHEMA || 'public'}});
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
 window.__sb = sb;
 const LINES = ['rv','rs','imp','cmv','rem','cf','pes','are','dd','out','dep'];
 const $ = id => document.getElementById(id);
